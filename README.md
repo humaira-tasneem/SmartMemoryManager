@@ -2,7 +2,7 @@
 
 An interactive memory management simulator that demonstrates memory allocation, deallocation, paging, page replacement algorithms, fragmentation analysis, and memory optimization through a browser-based dashboard, alongside a separate 8086 assembly implementation.
 
-**Live Demo:** [Smart Memory Manager](https://smartmemorymanager.netlify.app/)
+**Live demo:** [smartmemorymanager.netlify.app](https://smartmemorymanager.netlify.app)
 
 ## Features
 
