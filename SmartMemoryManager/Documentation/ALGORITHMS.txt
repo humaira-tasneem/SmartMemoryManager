@@ -1,0 +1,148 @@
+================================================================================
+SMART MEMORY MANAGER - ALGORITHMIC SPECIFICATIONS
+================================================================================
+
+1. FIRST FIT ALLOCATION ALGORITHM
+---------------------------------
+Input: Requested Size (REQ_SIZE), Requested Process ID (REQ_PID)
+Output: Allocated Block Index (CHOSEN_BLOCK) or 0FFFFH (Failure)
+
+Step 1: Set CHOSEN_BLOCK = 0FFFFH.
+Step 2: Initialize index BX = 0.
+Step 3: Loop while BX < NUM_BLOCKS:
+          a. Check if BLOCK_STATUS[BX] == 0 (FREE).
+          b. If FREE and BLOCK_SIZE[BX] >= REQ_SIZE:
+               Set CHOSEN_BLOCK = BX.
+               Exit Loop.
+          c. Increment BX.
+Step 4: If CHOSEN_BLOCK != 0FFFFH:
+          Call APPLY_BLOCK_ALLOCATION(CHOSEN_BLOCK, REQ_SIZE, REQ_PID).
+        Else:
+          If FREE_MEMORY >= REQ_SIZE: Report EXTERNAL FRAGMENTATION.
+          Else: Report INSUFFICIENT MEMORY.
+Complexity: Time O(N), Space O(1). Minimal search overhead.
+
+2. BEST FIT ALLOCATION ALGORITHM
+--------------------------------
+Input: Requested Size (REQ_SIZE), Requested Process ID (REQ_PID)
+Output: Allocated Block Index (CHOSEN_BLOCK) or 0FFFFH (Failure)
+
+Step 1: Set CHOSEN_BLOCK = 0FFFFH, MIN_WASTE = 0FFFFH.
+Step 2: Initialize index BX = 0.
+Step 3: Loop while BX < NUM_BLOCKS:
+          a. If BLOCK_STATUS[BX] == 0 (FREE) and BLOCK_SIZE[BX] >= REQ_SIZE:
+               Calculate WASTE = BLOCK_SIZE[BX] - REQ_SIZE.
+               If WASTE < MIN_WASTE:
+                 Set MIN_WASTE = WASTE.
+                 Set CHOSEN_BLOCK = BX.
+          b. Increment BX.
+Step 4: If CHOSEN_BLOCK != 0FFFFH:
+          Call APPLY_BLOCK_ALLOCATION(CHOSEN_BLOCK, REQ_SIZE, REQ_PID).
+        Else:
+          Report External Fragmentation or Out of Memory.
+Complexity: Time O(N), Space O(1). Minimizes leftover fragment.
+
+3. WORST FIT ALLOCATION ALGORITHM
+---------------------------------
+Input: Requested Size (REQ_SIZE), Requested Process ID (REQ_PID)
+Output: Allocated Block Index (CHOSEN_BLOCK) or 0FFFFH (Failure)
+
+Step 1: Set CHOSEN_BLOCK = 0FFFFH, MAX_SIZE = 0.
+Step 2: Initialize index BX = 0.
+Step 3: Loop while BX < NUM_BLOCKS:
+          a. If BLOCK_STATUS[BX] == 0 (FREE) and BLOCK_SIZE[BX] >= REQ_SIZE:
+               If BLOCK_SIZE[BX] > MAX_SIZE:
+                 Set MAX_SIZE = BLOCK_SIZE[BX].
+                 Set CHOSEN_BLOCK = BX.
+          b. Increment BX.
+Step 4: If CHOSEN_BLOCK != 0FFFFH:
+          Call APPLY_BLOCK_ALLOCATION(CHOSEN_BLOCK, REQ_SIZE, REQ_PID).
+        Else:
+          Report External Fragmentation or Out of Memory.
+Complexity: Time O(N), Space O(1). Leaves larger residual holes.
+
+4. PARTITION SPLITTING ALGORITHM (APPLY_BLOCK_ALLOCATION)
+---------------------------------------------------------
+Input: CHOSEN_BLOCK, REQ_SIZE, REQ_PID
+
+Step 1: Retrieve original block size S = BLOCK_SIZE[CHOSEN_BLOCK].
+Step 2: If S == REQ_SIZE:
+          Set BLOCK_STATUS[CHOSEN_BLOCK] = 1, BLOCK_PID[CHOSEN_BLOCK] = REQ_PID.
+          (Exact fit, no split needed).
+Step 3: If S > REQ_SIZE:
+          a. Shift all partitions from index (NUM_BLOCKS - 1) down to (CHOSEN_BLOCK + 1)
+             one position to the right in the array tables.
+          b. Set allocated block at CHOSEN_BLOCK:
+             BLOCK_SIZE[CHOSEN_BLOCK] = REQ_SIZE.
+             BLOCK_PID[CHOSEN_BLOCK] = REQ_PID.
+             BLOCK_STATUS[CHOSEN_BLOCK] = 1.
+          c. Insert newly split free block at CHOSEN_BLOCK + 1:
+             BLOCK_START[CHOSEN_BLOCK + 1] = BLOCK_START[CHOSEN_BLOCK] + REQ_SIZE.
+             BLOCK_SIZE[CHOSEN_BLOCK + 1] = S - REQ_SIZE.
+             BLOCK_PID[CHOSEN_BLOCK + 1] = 0.
+             BLOCK_STATUS[CHOSEN_BLOCK + 1] = 0.
+          d. Increment NUM_BLOCKS.
+Step 4: Increment NUM_PROCESSES, call UPDATE_MEMORY_STATISTICS.
+
+5. ADJACENT FREE COALESCING ALGORITHM (COALESCE_ADJACENT_BLOCKS)
+---------------------------------------------------------------
+Step 1: Set BX = 0.
+Step 2: While BX < NUM_BLOCKS - 1:
+          a. Check if BLOCK_STATUS[BX] == 0 AND BLOCK_STATUS[BX + 1] == 0.
+          b. If TRUE (Both adjacent blocks are FREE):
+               i.   BLOCK_SIZE[BX] = BLOCK_SIZE[BX] + BLOCK_SIZE[BX + 1].
+               ii.  Shift all remaining blocks from BX + 2 to NUM_BLOCKS - 1 left by 1.
+               iii. Decrement NUM_BLOCKS.
+               iv.  Repeat check at same index BX (do not increment BX).
+          c. If FALSE:
+               Increment BX.
+Step 3: Call UPDATE_MEMORY_STATISTICS.
+
+6. MEMORY COMPACTION ALGORITHM (MODULE_COMPACTION)
+--------------------------------------------------
+Step 1: Save LARGEST_FREE_BEFORE = LARGEST_FREE.
+Step 2: Scan block table; copy all allocated blocks (STATUS == 1) into temporary arrays
+        TEMP_PID and TEMP_SIZE. Count total allocated processes P.
+Step 3: Reset current base address CURR_ADDR = 0000.
+Step 4: For each process i from 0 to P - 1:
+          a. BLOCK_START[i] = CURR_ADDR.
+          b. BLOCK_SIZE[i]  = TEMP_SIZE[i].
+          c. BLOCK_PID[i]   = TEMP_PID[i].
+          d. BLOCK_STATUS[i]= 1.
+          e. CURR_ADDR = CURR_ADDR + TEMP_SIZE[i].
+Step 5: If CURR_ADDR < 1024:
+          Create unified trailing free block at index P:
+          BLOCK_START[P] = CURR_ADDR.
+          BLOCK_SIZE[P]  = 1024 - CURR_ADDR.
+          BLOCK_PID[P]   = 0.
+          BLOCK_STATUS[P]= 0.
+          NUM_BLOCKS     = P + 1.
+        Else:
+          NUM_BLOCKS     = P.
+Step 6: Call UPDATE_MEMORY_STATISTICS. Display before and after largest free block.
+
+7. PAGE REPLACEMENT ALGORITHMS
+------------------------------
+Reference String: 7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1 (20 references)
+Physical Frames : 3 resident frames.
+
+A. FIFO (First-In, First-Out):
+  - On page fault, replace the oldest loaded page. Maintained via cyclic index FIFO_PTR:
+    VICTIM = FIFO_PTR; FIFO_PTR = (FIFO_PTR + 1) mod NUM_FRAMES.
+  - Result on 20 refs, 3 frames: 15 Faults, 5 Hits (Fault Ratio: 75.0%, Hit Ratio: 25.0%).
+
+B. LRU (Least Recently Used):
+  - Tracks timestamp of last reference in array FRAME_LAST_USED[frame_idx] = step.
+  - On page fault, replace frame with minimum FRAME_LAST_USED.
+  - Result on 20 refs, 3 frames: 12 Faults, 8 Hits (Fault Ratio: 60.0%, Hit Ratio: 40.0%).
+
+C. OPTIMAL (Belady's Min):
+  - Lookahead search in remaining reference string (step + 1 .. 19).
+  - Finds next occurrence for each page currently in resident frames.
+  - Replaces frame whose page is referenced furthest in the future or never again.
+  - Result on 20 refs, 3 frames: 9 Faults, 11 Hits (Fault Ratio: 45.0%, Hit Ratio: 55.0%).
+
+D. Theoretical Hierarchy Proof:
+  Optimal (9 faults) <= LRU (12 faults) <= FIFO (15 faults). Verified!
+================================================================================
+

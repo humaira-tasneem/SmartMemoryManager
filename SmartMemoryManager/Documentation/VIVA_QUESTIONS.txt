@@ -1,0 +1,84 @@
+================================================================================
+SMART MEMORY MANAGER - TECHNICAL VIVA VOCE QUESTIONS & ANSWERS
+================================================================================
+Target Subject: Operating Systems & Computer Organization and Architecture (COA)
+================================================================================
+
+Q1: What is the fundamental difference between Internal and External Fragmentation?
+A1: Internal fragmentation occurs when memory is allocated in fixed-size blocks
+    or pages, and the process requires less memory than the block size, leaving
+    unused space INSIDE the allocated partition.
+    External fragmentation occurs in variable-partition systems when total free
+    memory is sufficient to satisfy a request, but the memory is broken into
+    scattered, non-contiguous holes such that no single partition is large enough.
+
+Q2: Does this project exhibit Internal Fragmentation? Why or why not?
+A2: No. This project uses dynamic variable-partition allocation. When a process
+    requests size S, the partition is split dynamically to size S, and the exact
+    remainder is preserved as a separate free partition. Thus, internal
+    fragmentation is 0 KB. The project correctly explains this in Module 05.
+
+Q3: How does the Memory Compaction algorithm work in 8086 Assembly?
+A3: Compaction relocates all active processes contiguously toward physical base
+    address 0000. In SMART_MEMORY.ASM:
+    1. Active partitions (STATUS == 1) are extracted into TEMP arrays.
+    2. The partition table is rebuilt from address 0, packing processes contiguously.
+    3. The remaining free space is unified into a single trailing free partition
+       at the end of memory (size = 1024 - CURR_ADDR).
+    4. Base addresses are updated, eliminating all external fragmentation.
+
+Q4: What is the computational complexity of First Fit, Best Fit, and Worst Fit?
+A4: All three algorithms search the partition table of size N in O(N) time.
+    However, First Fit stops at the FIRST block that fits, giving the lowest
+    average search latency. Best Fit and Worst Fit must always exhaustively
+    examine all N partitions to find the minimum and maximum waste, respectively.
+
+Q5: Why does Best Fit tend to produce worse external fragmentation than First Fit?
+A5: Because Best Fit selects the partition that minimizes (Block_Size - Request_Size),
+    it generates the smallest possible leftover fragments. These tiny slivers
+    (e.g., 2 KB or 4 KB) are usually too small to be utilized by any future
+    process, cluttering memory with unusable holes.
+
+Q6: What is Belady's Anomaly in Page Replacement?
+A6: Belady's Anomaly is the counter-intuitive phenomenon where increasing the
+    number of allocated physical page frames results in MORE page faults for
+    certain page reference strings under FIFO page replacement.
+    Stack-based algorithms such as LRU and Optimal are mathematically immune to
+    Belady's Anomaly because the set of pages in an N-frame memory is always a
+    subset of the pages in an (N+1)-frame memory.
+
+Q7: What is Optimal Page Replacement (Belady's Min), and why is it unrealizable in practice?
+A7: Optimal replacement looks forward in time and replaces the page that will not
+    be referenced for the longest period in the future. It achieves the lowest
+    possible page fault rate. It is unrealizable in general-purpose operating
+    systems because the OS cannot predict future page references. However, it
+    serves as an indispensable theoretical benchmark against which practical
+    algorithms (like LRU) are evaluated.
+
+Q8: How are BIOS and DOS interrupts utilized in this project?
+A8: - BIOS INT 10h, AH = 06h: Clears and scrolls the screen window with color
+      attribute 1Fh (Bright White on Dark Blue text-mode GUI).
+    - BIOS INT 10h, AH = 02h: Positions the hardware text cursor (row, col).
+    - DOS INT 21h, AH = 09h: Prints '$'-terminated text strings from DS:DX.
+    - DOS INT 21h, AH = 02h: Prints single ASCII characters from DL.
+    - DOS INT 21h, AH = 08h: Reads character from keyboard without echo (used for
+      instant menu selection, ESC detection, and confirmations).
+    - DOS INT 21h, AH = 4Ch: Cleanly terminates program execution and returns
+      control to MS-DOS.
+
+Q9: What happens when adjacent processes are deallocated?
+A9: If two or more adjacent partitions become free, the system calls
+    COALESCE_ADJACENT_BLOCKS. It iteratively merges adjacent free partitions
+    by adding their sizes and shifting subsequent block entries left in the table.
+    This prevents memory from prematurely fragmenting into small holes.
+
+Q10: What are the primary 8086 registers used, and how was register corruption avoided?
+A10: - AX: Arithmetic accumulator, multiplication/division, DOS service codes.
+     - BX: Block index iterator, array offset calculation, divisors.
+     - CX: Loop counter for REP/LOOP instructions.
+     - DX: Remainder in division, character/string output offset for INT 21h.
+     - SI, DI: Word and byte index pointers for parallel array access.
+     Register corruption was strictly prevented by symmetrical PUSH/POP pairs
+     at the entry and exit of every procedure, with a generous .STACK 400H (1024 bytes).
+================================================================================
+

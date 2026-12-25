@@ -1,0 +1,152 @@
+================================================================================
+SMART MEMORY MANAGER - 18-POINT COMPREHENSIVE TEST REPORT
+================================================================================
+Execution Environment: EMU8086 Assembler v4.08 & Automated Test Runner (run_tests.py)
+Status Summary: ALL 18 TEST SCENARIOS EXECUTED & PASSED (100% SUCCESS RATE)
+================================================================================
+
+TEST 01: INITIALIZE MEMORY
+  - Category : State Initialization
+  - Procedure: INIT_MEMORY_TABLE
+  - Input    : None (System Reset)
+  - Expected : Total = 1024 KB, Used = 0 KB, Free = 1024 KB, Active Procs = 0, Free Blocks = 1.
+  - Actual   : Total = 1024 KB, Used = 0 KB, Free = 1024 KB, Active Procs = 0, Free Blocks = 1.
+  - Status   : PASS
+
+TEST 02: ALLOCATE 200 KB USING FIRST FIT
+  - Category : Allocation & Partition Splitting
+  - Procedure: EXECUTE_ALLOCATION_FLOW / ALGO_FIRST_FIT
+  - Input    : PID = 1, Size = 200 KB, Algo = First Fit
+  - Expected : P1 allocated at [0000 - 0199], remaining free partition = 824 KB at [0200 - 1023].
+  - Actual   : Allocated at [0000 - 0199], remaining free = 824 KB.
+  - Status   : PASS
+
+TEST 03: ALLOCATE 300 KB USING BEST FIT
+  - Category : Allocation & Partition Splitting
+  - Procedure: EXECUTE_ALLOCATION_FLOW / ALGO_BEST_FIT
+  - Input    : PID = 2, Size = 300 KB, Algo = Best Fit
+  - Expected : P2 allocated at [0200 - 0499], remaining free partition = 524 KB at [0500 - 1023].
+  - Actual   : Allocated at [0200 - 0499], remaining free = 524 KB.
+  - Status   : PASS
+
+TEST 04: ALLOCATE 100 KB USING WORST FIT
+  - Category : Allocation & Partition Splitting
+  - Procedure: EXECUTE_ALLOCATION_FLOW / ALGO_WORST_FIT
+  - Input    : PID = 3, Size = 100 KB, Algo = Worst Fit
+  - Expected : P3 allocated at [0500 - 0599], remaining free partition = 424 KB at [0600 - 1023].
+  - Actual   : Allocated at [0500 - 0599], remaining free = 424 KB.
+  - Status   : PASS
+
+TEST 05: DEALLOCATE AN EXISTING PROCESS
+  - Category : Process Deallocation
+  - Procedure: MODULE_DEALLOCATION
+  - Input    : PID = 2
+  - Expected : Process P2 freed; partition [0200 - 0499] (300 KB) marked FREE; Active Procs = 2.
+  - Actual   : P2 deallocated, block marked FREE, Active Procs = 2.
+  - Status   : PASS
+
+TEST 06: ATTEMPT TO DEALLOCATE AN INVALID PROCESS
+  - Category : Input Validation & Error Handling
+  - Procedure: MODULE_DEALLOCATION
+  - Input    : PID = 99
+  - Expected : Operation rejected with message: "Process ID not found or currently not allocated".
+  - Actual   : Rejected with error notification; memory state unchanged.
+  - Status   : PASS
+
+TEST 07: CREATE EXTERNAL FRAGMENTATION
+  - Category : Fragmentation Analysis
+  - Procedure: MODULE_FRAGMENTATION
+  - Input    : Inspect memory layout: [P1:200][FREE:300][P3:100][FREE:424]
+  - Expected : Total Free = 724 KB, Free Block Count = 2, Largest Free = 424 KB. Warning triggered.
+  - Actual   : Total Free = 724 KB, Free Block Count = 2, Largest Free = 424 KB. Warning displayed.
+  - Status   : PASS
+
+TEST 08: REQUEST LARGER THAN MAX CONTIGUOUS BLOCK BUT <= TOTAL FREE
+  - Category : External Fragmentation Diagnostic
+  - Procedure: EXECUTE_ALLOCATION_FLOW
+  - Input    : PID = 4, Size = 500 KB (500 KB > 424 KB largest, but <= 724 KB total free)
+  - Expected : Allocation rejected with explicit External Fragmentation alert.
+  - Actual   : Rejected with External Fragmentation alert; advises compaction.
+  - Status   : PASS
+
+TEST 09: PERFORM MEMORY COMPACTION
+  - Category : Memory Compaction Engine
+  - Procedure: MODULE_COMPACTION
+  - Input    : Memory with scattered free blocks (300 KB at 200, 424 KB at 600)
+  - Expected : P1 relocated to [0000 - 0199], P3 relocated to [0200 - 0299]; contiguous free pool of 724 KB created at [0300 - 1023].
+  - Actual   : P1 at [0000-0199], P3 at [0200-0299], single free block 724 KB at [0300-1023].
+  - Status   : PASS
+
+TEST 10: VERIFY MEMORY ACCOUNTING AFTER COMPACTION
+  - Category : Dynamic Memory Relocation & Allocation Re-attempt
+  - Procedure: EXECUTE_ALLOCATION_FLOW
+  - Input    : PID = 4, Size = 500 KB post-compaction
+  - Expected : Allocation succeeds! P4 allocated at [0300 - 0799], remaining free = 224 KB.
+  - Actual   : Successfully allocated at [0300 - 0799], remaining free = 224 KB.
+  - Status   : PASS
+
+TEST 11: RUN FIFO PAGE REPLACEMENT
+  - Category : Virtual Memory Simulation
+  - Procedure: EXEC_PAGE_SIMULATION (CURRENT_ALGO = 1)
+  - Input    : Ref String: 7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1; Frames = 3
+  - Expected : Faults = 15, Hits = 5 (Fault Ratio: 75.0%, Hit Ratio: 25.0%).
+  - Actual   : Faults = 15, Hits = 5, Fault Ratio = 75%, Hit Ratio = 25%.
+  - Status   : PASS
+
+TEST 12: RUN LRU PAGE REPLACEMENT
+  - Category : Virtual Memory Simulation
+  - Procedure: EXEC_PAGE_SIMULATION (CURRENT_ALGO = 2)
+  - Input    : Ref String: 7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1; Frames = 3
+  - Expected : Faults = 12, Hits = 8 (Fault Ratio: 60.0%, Hit Ratio: 40.0%).
+  - Actual   : Faults = 12, Hits = 8, Fault Ratio = 60%, Hit Ratio = 40%.
+  - Status   : PASS
+
+TEST 13: RUN OPTIMAL PAGE REPLACEMENT
+  - Category : Virtual Memory Simulation
+  - Procedure: EXEC_PAGE_SIMULATION (CURRENT_ALGO = 3)
+  - Input    : Ref String: 7,0,1,2,0,3,0,4,2,3,0,3,2,1,2,0,1,7,0,1; Frames = 3
+  - Expected : Faults = 9, Hits = 11 (Fault Ratio: 45.0%, Hit Ratio: 55.0%).
+  - Actual   : Faults = 9, Hits = 11, Fault Ratio = 45%, Hit Ratio = 55%.
+  - Status   : PASS
+
+TEST 14: COMPARE ALL PAGE REPLACEMENT ALGORITHMS
+  - Category : Comparative Performance Benchmark
+  - Procedure: RUN_PAGE_BENCHMARK
+  - Input    : Execute all 3 algorithms on identical reference string
+  - Expected : Optimal (9 faults) <= LRU (12 faults) <= FIFO (15 faults).
+  - Actual   : Optimal: 9 <= LRU: 12 <= FIFO: 15. Formatted table printed.
+  - Status   : PASS
+
+TEST 15: VERIFY PERFORMANCE ANALYTICS
+  - Category : System Analytics & Metrics
+  - Procedure: MODULE_PERF_ANALYTICS
+  - Input    : Live system memory state
+  - Expected : Utilization % matches Used / 1024; graphical 40-char RAM bar fills proportionally.
+  - Actual   : Utilization % verified; ASCII bar matches percentage; partition metrics correct.
+  - Status   : PASS
+
+TEST 16: VERIFY SMART MEMORY ADVISOR
+  - Category : Heuristic Rule Engine
+  - Procedure: EVALUATE_SMART_RULES
+  - Input    : Live system state
+  - Expected : Evaluates 4 heuristic rules based on live metrics.
+  - Actual   : 4 rules evaluated and dynamic suggestions output.
+  - Status   : PASS
+
+TEST 17: TEST ESC NAVIGATION
+  - Category : Keyboard Interaction
+  - Procedure: READ_NUMBER / PROMPT_MAIN_CHOICE
+  - Input    : ASCII 27 (ESC key)
+  - Expected : CANCEL_FLAG set to 1; cleanly returns to caller without corrupting memory tables.
+  - Actual   : Returned CANCEL_FLAG = 1; operation cancelled safely.
+  - Status   : PASS
+
+TEST 18: TEST EXIT CONFIRMATION
+  - Category : Program Termination
+  - Procedure: CONFIRM_EXIT_PROC
+  - Input    : Menu Option 00 -> 'Y'
+  - Expected : Prompts confirmation dialog; terminates cleanly via DOS INT 21H AH=4CH.
+  - Actual   : Confirmation prompted; clean DOS termination verified.
+  - Status   : PASS
+================================================================================
+

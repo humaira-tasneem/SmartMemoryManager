@@ -1,0 +1,133 @@
+================================================================================
+SMART MEMORY MANAGER - SYSTEM FLOWCHARTS
+================================================================================
+
+1. MAIN PROGRAM EXECUTION FLOW
+------------------------------
+                 +---------------------------+
+                 |       PROGRAM START       |
+                 +---------------------------+
+                               |
+                               v
+                 +---------------------------+
+                 |    INIT_MEMORY_TABLE      |
+                 | (1024 KB single free blk) |
+                 +---------------------------+
+                               |
+              +--------------->|
+              |                v
+              |  +---------------------------+
+              |  |    CLEAR_SCREEN_BLUE      |
+              |  |   DRAW_DASHBOARD_STATS    |
+              |  |  DRAW_MAIN_MENU_OPTIONS   |
+              |  +---------------------------+
+              |                |
+              |                v
+              |  +---------------------------+
+              |  |    PROMPT_MAIN_CHOICE     |
+              |  +---------------------------+
+              |                |
+              |         [User Selection]
+              |                |
+              +--- Option 01: MODULE_INITIALIZE
+              +--- Option 02: MODULE_ALLOCATION (FF / BF / WF)
+              +--- Option 03: MODULE_DEALLOCATION
+              +--- Option 04: MODULE_MEMORY_MAP
+              +--- Option 05: MODULE_FRAGMENTATION
+              +--- Option 06: MODULE_COMPACTION
+              +--- Option 07: MODULE_PAGE_REPLACEMENT (FIFO / LRU / OPT)
+              +--- Option 08: MODULE_PERF_ANALYTICS
+              +--- Option 09: MODULE_SMART_ADVISOR
+              +--- Option 10: MODULE_GUIDED_DEMO
+              |
+              +--- Option 00 or [ESC]
+                               |
+                               v
+                 +---------------------------+
+                 |    CONFIRM_EXIT_PROC      |
+                 |    Exit to DOS? (Y/N)     |
+                 +---------------------------+
+                     /                   \
+                   (Y)                   (N)
+                   /                       \
+        +------------------+         (Loop back to
+        | DOS INT 21H 4CH  |          Main Dashboard)
+        |  EXIT TO SYSTEM  |
+        +------------------+
+
+
+2. DYNAMIC MEMORY ALLOCATION & SPLITTING FLOW
+---------------------------------------------
+                 +---------------------------+
+                 |    PROMPT PID & SIZE      |
+                 +---------------------------+
+                               |
+                               v
+                     [Valid PID (1..10)?]
+                     [Not already active?]
+                     [Size in 1..1024 KB?]
+                               |
+                              YES
+                               v
+                 +---------------------------+
+                 |  SEARCH FREE PARTITIONS   |
+                 | (First / Best / Worst Fit)|
+                 +---------------------------+
+                               |
+                     [Suitable Partition?]
+                      /                 \
+                    YES                  NO
+                    /                     \
+       +--------------------+     [Total Free >= Size?]
+       | Check Partition    |         /            \
+       | Exact vs Split:    |       YES             NO
+       | - Exact: Mark USED |       /                \
+       | - Split: Insert    | [EXTERNAL FRAG]   [OUT OF MEMORY]
+       |   new FREE block   |  Alert Compaction  Report Exhaustion
+       |   Shift right      |
+       +--------------------+
+                |
+                v
+       +--------------------+
+       |   PRINT RECEIPT    |
+       |  UPDATE DASHBOARD  |
+       +--------------------+
+
+
+3. MEMORY COMPACTION ENGINE FLOW
+---------------------------------
+                 +---------------------------+
+                 |     MODULE_COMPACTION     |
+                 +---------------------------+
+                               |
+                [Free Partitions > 1 or free]
+                [block not at physical end?]
+                      /                 \
+                    YES                  NO
+                    /                     \
+       +--------------------+      +--------------------+
+       | Extract active     |      | "Memory is already |
+       | processes to TEMP  |      |      compact"      |
+       +--------------------+      +--------------------+
+                |
+                v
+       +--------------------+
+       | Rebuild contiguous |
+       | partitions starting|
+       | from base addr 0000|
+       +--------------------+
+                |
+                v
+       +--------------------+
+       | Consolidate all    |
+       | remaining free RAM |
+       | at the end         |
+       +--------------------+
+                |
+                v
+       +--------------------+
+       | Print Before/After |
+       | comparison table   |
+       +--------------------+
+================================================================================
+

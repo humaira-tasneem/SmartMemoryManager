@@ -1,0 +1,95 @@
+================================================================================
+SMART MEMORY MANAGER - TECHNICAL PROJECT OVERVIEW
+================================================================================
+
+1. INTRODUCTION & PROBLEM STATEMENT
+-----------------------------------
+In multiprogramming operating systems, memory management is one of the most
+critical subsystems. When processes arrive and terminate dynamically, physical
+memory becomes fragmented into variable-sized partitions. Operating systems must
+employ placement policies (First Fit, Best Fit, Worst Fit), reclaim memory upon
+deallocation, coalesce contiguous free holes, and execute compaction when
+external fragmentation blocks incoming requests. Furthermore, virtual memory
+subsystems rely on page replacement policies (FIFO, LRU, Optimal) to manage
+limited resident physical frames.
+
+This academic project models and simulates these exact operating system mechanisms
+strictly inside Intel 8086 Assembly Language using BIOS INT 10h video services
+and DOS INT 21h keyboard/display interrupts.
+
+2. HARDWARE & SOFTWARE SPECIFICATIONS
+-------------------------------------
+  - CPU Architecture : 16-bit Intel 8086 / 8088 Microprocessor
+  - Register Set     : AX, BX, CX, DX, SI, DI, BP, SP, CS, DS, SS, ES, FLAGS
+  - Operating System : MS-DOS / PC-DOS Real Mode (via EMU8086 v4.08)
+  - Display Adapter  : Standard 80x25 text-mode color display (Video Mode 03h)
+  - Color Palette    : Attribute 1Fh (Bright White on Dark Blue)
+  - Directives       : .MODEL SMALL, .STACK 400H (1024-byte call stack)
+
+3. COMPONENT MODULES & DETAILED RESPONSIBILITIES
+------------------------------------------------
+MODULE 01: MEMORY INITIALIZATION
+  - Resets all partition tables to single free partition [0000-1023] of 1024 KB.
+  - Clears active process counters, resets utilization to 0%.
+  - Safety check: If active processes exist, asks explicit (Y/N) confirmation.
+
+MODULE 02: DYNAMIC MEMORY ALLOCATION
+  - Supports First Fit (O(N) search for first suitable hole).
+  - Supports Best Fit (searches all free partitions, selects smallest hole >= request).
+  - Supports Worst Fit (searches all free partitions, selects largest hole >= request).
+  - Implements dynamic partition splitting: if partition size > request, the allocated
+    partition is sized to request, and a new FREE partition is inserted immediately
+    adjacent, shifting subsequent blocks right in O(N) time.
+  - Generates detailed allocation receipt showing PID, size, base address, end address,
+    algorithm used, and remaining free RAM.
+
+MODULE 03: PROCESS DEALLOCATION & COALESCING
+  - Accepts target Process ID (1..10).
+  - Reclaims memory by setting BLOCK_STATUS = 0 and BLOCK_PID = 0.
+  - Executes COALESCE_ADJACENT_BLOCKS: iteratively scans left-to-right, detecting
+    adjacent free partitions (BLOCK_STATUS[i]==0 and BLOCK_STATUS[i+1]==0). Merges
+    their sizes and shifts subsequent partitions left.
+
+MODULE 04: MEMORY MAP VISUALIZATION
+  - Formatted 80x25 table detailing Block #, Start Address, End Address, Size (KB),
+    PID (P1..P10 or '--'), and Status (USED or FREE).
+  - Footer shows total memory verification (Sum of all partitions = 1024 KB).
+
+MODULE 05: FRAGMENTATION ANALYSIS
+  - Calculates Total Free RAM, Largest Free Block, Smallest Free Block, Free Block Count.
+  - Displays external fragmentation alert when multiple free partitions exist.
+  - Interactive Diagnostic: Prompts user for hypothetical request size; analyzes
+    whether request fits, triggers external fragmentation failure, or causes out-of-memory.
+  - Explains zero internal fragmentation under variable-partition allocation.
+
+MODULE 06: MEMORY COMPACTION ENGINE
+  - Moves all allocated process partitions contiguously to physical base address 0000.
+  - Consolidates all fragmented free space into a single contiguous block at the end.
+  - Preserves process IDs, allocated sizes, and relative order.
+  - Displays before-and-after comparison table showing increase in largest free block.
+
+MODULE 07: VIRTUAL MEMORY PAGE REPLACEMENT SIMULATOR
+  - Evaluates standard 20-reference string: 7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1.
+  - 3 physical frame slots.
+  - Simulates FIFO (queue displacement), LRU (timestamp tracking), and Optimal (Belady lookahead).
+  - Step-by-step frame inspection table showing Step, Ref, F0, F1, F2, Outcome (HIT/FAULT).
+  - Side-by-side benchmark matrix comparing Hits, Faults, Hit Ratio %, and Fault Ratio %.
+
+MODULE 08: SYSTEM PERFORMANCE ANALYTICS
+  - 40-character ASCII RAM utilization bar with dynamic fill.
+  - Allocation efficiency rating percentage.
+  - Partition fragmentation index and average partition size calculation.
+
+MODULE 09: SMART MEMORY ADVISOR & RULES
+  - Live heuristic evaluation of 4 operating system rules:
+      Rule 1: Memory utilization pressure (<80% normal, >=80% high load warning).
+      Rule 2: Fragmentation severity (recommends compaction if free blocks > 1).
+      Rule 3: Allocation strategy advisor (recommends First Fit for speed).
+      Rule 4: Virtual memory advisor (compares LRU vs Optimal bounds).
+
+MODULE 10: GUIDED DEMONSTRATION WALKTHROUGH
+  - Designed for academic and faculty evaluation.
+  - Executes live 8-step walkthrough: Initialize -> FF Alloc -> BF Alloc -> WF Alloc ->
+    Deallocate -> External Frag Demo -> Compaction -> Page Replacement Benchmark!
+================================================================================
+
